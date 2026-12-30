@@ -90,7 +90,7 @@
     <string name="now_next">Sekarang: %1$s</string>
     <string name="next_prefix">Berikutnya: %1$s</string>
     <string name="minutes_left">%1$d mnt lagi</string>
-    <string name="nav_home">Beranda</string>
+    <string name="nav_home">Acara</string>
     <string name="settings">Pengaturan</string>
     <string name="switch_playlist">Ganti playlist</string>
     <string name="open">Buka</string>

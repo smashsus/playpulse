@@ -45,7 +45,7 @@ object Updates {
     private const val TAG = "PlayPulse"
 
     /** Where releases come from. The repo is public: the API needs no key. */
-    const val REPO = "smashsus/PlayPulse"
+    const val REPO = "smashsus/playpulse"
     private const val API_LATEST = "https://api.github.com/repos/$REPO/releases/latest"
 
     /**

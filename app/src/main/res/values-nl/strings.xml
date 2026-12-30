@@ -91,7 +91,7 @@
     <string name="now_next">Nu: %1$s</string>
     <string name="next_prefix">Straks: %1$s</string>
     <string name="minutes_left">nog %1$d min</string>
-    <string name="nav_home">Home</string>
+    <string name="nav_home">Evenementen</string>
     <string name="settings">Instellingen</string>
     <string name="switch_playlist">Andere playlist</string>
     <string name="open">Openen</string>

@@ -91,7 +91,7 @@
     <string name="now_next">Şimdi: %1$s</string>
     <string name="next_prefix">Sırada: %1$s</string>
     <string name="minutes_left">%1$d dk kaldı</string>
-    <string name="nav_home">Ana sayfa</string>
+    <string name="nav_home">Etkinlikler</string>
     <string name="settings">Ayarlar</string>
     <string name="switch_playlist">Oynatma listesini değiştir</string>
     <string name="open">Aç</string>

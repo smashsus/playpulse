@@ -92,7 +92,7 @@
     <string name="now_next">Acum: %1$s</string>
     <string name="next_prefix">Urmează: %1$s</string>
     <string name="minutes_left">încă %1$d min</string>
-    <string name="nav_home">Acasă</string>
+    <string name="nav_home">Evenimente</string>
     <string name="settings">Setări</string>
     <string name="switch_playlist">Schimbă playlistul</string>
     <string name="open">Deschide</string>

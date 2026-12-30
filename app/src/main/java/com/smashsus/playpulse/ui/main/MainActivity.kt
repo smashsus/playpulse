@@ -1332,7 +1332,7 @@ class MainActivity : AppCompatActivity(), PlaylistHost, com.smashsus.playpulse.u
 
     /** Hero-first pages: art (or the page's own big title) up under the status bar, edge to edge. */
     private fun isHeroPage(id: Int) =
-        id == R.id.nav_home || id == R.id.nav_movies || id == R.id.nav_series || id == R.id.nav_search_results ||
+        id == R.id.nav_movies || id == R.id.nav_series || id == R.id.nav_search_results ||
             // PlayPulse: Library draws its own title on the colour field (no black One UI header).
             id == R.id.nav_library
 
@@ -1728,6 +1728,7 @@ class MainActivity : AppCompatActivity(), PlaylistHost, com.smashsus.playpulse.u
     }
 
     private fun createSection(id: Int): Fragment = when (id) {
+        R.id.nav_home -> com.smashsus.playpulse.ui.events.LiveEventsFragment()
         R.id.nav_live -> BrowseFragment.newInstance(Kind.LIVE)
         R.id.nav_movies -> HomeFragment.newInstance(Kind.MOVIE)
         R.id.nav_series -> HomeFragment.newInstance(Kind.SERIES)
@@ -2164,7 +2165,7 @@ class MainActivity : AppCompatActivity(), PlaylistHost, com.smashsus.playpulse.u
         private const val BAND_RAMP_DP = 24f
 
         /** The hero pages that get the band past their art (Search never does). */
-        private val BAND_PAGES = setOf(R.id.nav_home, R.id.nav_movies, R.id.nav_series)
+        private val BAND_PAGES = setOf(R.id.nav_movies, R.id.nav_series)
         private const val SPLASH_MAX_MS = 12_000L
         private const val WARMUP_MIN_MS = 250L
         private const val WARMUP_MAX_MS = 9_000L

@@ -95,7 +95,7 @@
     <string name="now_next">الآن: %1$s</string>
     <string name="next_prefix">التالي: %1$s</string>
     <string name="minutes_left">بقي %1$d د</string>
-    <string name="nav_home">الرئيسية</string>
+    <string name="nav_home">الأحداث</string>
     <string name="settings">الإعدادات</string>
     <string name="switch_playlist">تبديل قائمة التشغيل</string>
     <string name="open">فتح</string>

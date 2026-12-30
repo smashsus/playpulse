@@ -90,7 +90,7 @@
     <string name="now_next">正在播出：%1$s</string>
     <string name="next_prefix">接下来：%1$s</string>
     <string name="minutes_left">剩余 %1$d 分钟</string>
-    <string name="nav_home">首页</string>
+    <string name="nav_home">赛事</string>
     <string name="settings">设置</string>
     <string name="switch_playlist">切换播放列表</string>
     <string name="open">打开</string>

@@ -90,7 +90,7 @@
     <string name="now_next">방송 중: %1$s</string>
     <string name="next_prefix">다음: %1$s</string>
     <string name="minutes_left">%1$d분 남음</string>
-    <string name="nav_home">홈</string>
+    <string name="nav_home">이벤트</string>
     <string name="settings">설정</string>
     <string name="switch_playlist">재생목록 전환</string>
     <string name="open">열기</string>

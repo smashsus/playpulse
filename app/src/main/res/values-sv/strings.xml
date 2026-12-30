@@ -91,7 +91,7 @@
     <string name="now_next">Nu: %1$s</string>
     <string name="next_prefix">Sedan: %1$s</string>
     <string name="minutes_left">%1$d min kvar</string>
-    <string name="nav_home">Hem</string>
+    <string name="nav_home">Evenemang</string>
     <string name="settings">Inställningar</string>
     <string name="switch_playlist">Byt spellista</string>
     <string name="open">Öppna</string>

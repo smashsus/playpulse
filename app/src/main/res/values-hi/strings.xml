@@ -91,7 +91,7 @@
     <string name="now_next">अभी: %1$s</string>
     <string name="next_prefix">इसके बाद: %1$s</string>
     <string name="minutes_left">%1$d मिनट बाकी</string>
-    <string name="nav_home">होम</string>
+    <string name="nav_home">इवेंट</string>
     <string name="settings">सेटिंग</string>
     <string name="switch_playlist">प्लेलिस्ट बदलें</string>
     <string name="open">खोलें</string>
