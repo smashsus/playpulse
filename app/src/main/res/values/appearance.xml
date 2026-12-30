@@ -1,0 +1,4 @@
+<resources>
+    <bool name="playpulse_light_bars">true</bool>
+    <color name="playpulse_window">#FFFFF8F4</color>
+</resources>

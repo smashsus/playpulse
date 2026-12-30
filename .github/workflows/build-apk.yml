@@ -1,0 +1,89 @@
+name: Build APK
+
+on:
+  push:
+    branches: ["main", "master"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Version name (e.g. 1.0.0)
+        required: false
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version_name || '1.0.0' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Android SDK platform 37.2
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" > /dev/null
+
+      - name: local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Build release APK
+        run: |
+          V="${VERSION_NAME#v}"
+          ./gradlew :app:assemblePhoneRelease \
+            -PversionCode=${{ github.run_number }} \
+            -PversionName="$V" --stacktrace
+          mkdir -p dist
+          for f in app/build/outputs/apk/phone/release/*.apk; do
+            abi=$(basename "$f" | sed -E 's/^app-phone-(.*)-release\.apk$/\1/')
+            case "$abi" in
+              universal) cp "$f" "dist/PlayPulse-$V.apk" ;;
+              *) cp "$f" "dist/PlayPulse-$V-$abi.apk" ;;
+            esac
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+          ls -lh dist
+
+      - name: Verify APK signature
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          for f in dist/*.apk; do "$BT/apksigner" verify --print-certs "$f" | head -5; done
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: playpulse-${{ env.VERSION_NAME }}-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "PlayPulse $V" \
+              --notes "PlayPulse $V — live events, IPTV and media player. Download the universal APK unless you know your device ABI."
+          fi

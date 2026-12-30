@@ -1,0 +1,49 @@
+# PlayPulse's baseline profile (W5-AOT, docs/M3E_MIGRATION.md "Performance (W5)").
+#
+# AGP merges this with the libraries' own profiles, expands the wildcards against the app's
+# classes and rewrites them through R8's mapping; profileinstaller writes the result to the
+# device, so ART compiles these paths ahead of time instead of interpreting / JIT-ing them on
+# the first launches (the choppy first scrolls and tab switches of a sideloaded build).
+#
+# H = hot, S = run at start-up, P = run after start-up; L... = a class to preload.
+# Judge a build only after `adb shell cmd package compile -f -m speed-profile com.smashsus.playpulse`.
+
+# ── The app: start-up, the shell, the pages and the player's panels ──
+HSPLcom/smashsus/playpulse/PlayPulseApp**->**(**)**
+HSPLcom/smashsus/playpulse/ui/main/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/m3e/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/lumen/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/cine/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/common/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/home/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/browse/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/library/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/search/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/details/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/stremio/**->**(**)**
+HSPLcom/smashsus/playpulse/ui/moods/**->**(**)**
+HSPLcom/smashsus/playpulse/player/controls/**->**(**)**
+HSPLcom/smashsus/playpulse/player/overlays/**->**(**)**
+HSPLcom/smashsus/playpulse/player/cards/**->**(**)**
+HSPLcom/smashsus/playpulse/player/PlayerSheet**->**(**)**
+HSPLcom/smashsus/playpulse/player/ChannelDrawer**->**(**)**
+
+# Classes loaded at start-up: the shell, the kit, the light, Home.
+Lcom/smashsus/playpulse/ui/main/**;
+Lcom/smashsus/playpulse/ui/m3e/**;
+Lcom/smashsus/playpulse/ui/lumen/**;
+Lcom/smashsus/playpulse/ui/home/**;
+
+# ── Libraries the app leans on more than their own profiles cover ──
+# Material 3 Expressive (the bar, buttons, chips, sheets, LoadingIndicator, shape morphs).
+HSPLandroidx/compose/material3/**->**(**)**
+Landroidx/compose/material3/**;
+# Shape morphs (MaterialShapes, the loading indicator, pressed squircles).
+HSPLandroidx/graphics/shapes/**->**(**)**
+# The title's scheme (material-kolor), built off the main thread but on every new title.
+HSPLcom/materialkolor/**->**(**)**
+# Springs and transitions (motionScheme, AnimatedContent, the tab switch).
+HSPLandroidx/compose/animation/**->**(**)**
+# LazyPagingItems (Live TV, Search, the guide) and collectAsStateWithLifecycle.
+HSPLandroidx/paging/compose/**->**(**)**
+HSPLandroidx/lifecycle/compose/**->**(**)**

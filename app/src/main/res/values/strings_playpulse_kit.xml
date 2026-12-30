@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PlayPulse L-01: the Lumen kit's strings (Settings › Appearance › PlayPulse, docs/DESIGN_IDENTITY.md
+     "As built" H) and the view tags the kit uses. -->
+<resources>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_pure_black">Pure black</string>
+    <string name="appearance_pure_black_summary">A true black page for OLED screens, which saves battery. The title\'s colours stay.</string>
+    <string name="appearance_font">App font</string>
+    <string name="appearance_glow">Glow around controls</string>
+    <string name="soft_sounds">Soft sounds</string>
+    <string name="soft_sounds_summary">A note for each big card you swipe to, and a tick when you tap. Quiet while something plays or the phone is on silent</string>
+    <string name="appearance_motion_summary">Move the backdrop and advance featured titles automatically</string>
+    <string-array name="theme_options">
+        <item>System</item><item>Light</item><item>Dark</item>
+    </string-array>
+    <string-array name="theme_modes" translatable="false">
+        <item>SYSTEM</item><item>LIGHT</item><item>DARK</item>
+    </string-array>
+    <string-array name="font_options">
+        <item>PlayPulse default</item><item>System</item><item>Google Sans Flex</item>
+    </string-array>
+    <string-array name="font_modes" translatable="false">
+        <item>playpulse</item><item>system</item><item>google</item>
+    </string-array>
+    <string name="playpulse_pref_cat">PlayPulse</string>
+    <string name="playpulse_pref_living_art">Living art</string>
+    <!-- Settings > Appearance: the colour the app wears. The first choice: each title brings its own. -->
+    <string name="app_colour">App colour</string>
+    <string name="app_colour_watching">What you\'re watching</string>
+    <!-- The first choice while Living art is off: grey, no colour. -->
+    <string name="app_colour_neutral">Neutral</string>
+    <string name="app_colour_amber">Amber</string>
+    <string name="app_colour_red">Red</string>
+    <string name="app_colour_pink">Pink</string>
+    <string name="app_colour_purple">Purple</string>
+    <string name="app_colour_blue">Blue</string>
+    <string name="app_colour_teal">Teal</string>
+    <string name="app_colour_green">Green</string>
+    <string name="playpulse_pref_living_art_summary">Colours come from what you\'re watching</string>
+    <string name="playpulse_pref_breathing">Automatic motion</string>
+    <string name="playpulse_pref_trailers">Trailers play by themselves</string>
+    <string name="playpulse_pref_cover_home">Home layout on small screens</string>
+    <string name="playpulse_pref_tonight">Show Tonight</string>
+
+    <string name="playpulse_trailers_wifi">On Wi-Fi</string>
+    <string name="playpulse_trailers_never">Never</string>
+    <string name="playpulse_cover_home_remote">Remote · Show what to watch next first</string>
+    <string name="playpulse_cover_home_classic">Classic · Browse featured titles first</string>
+
+    <string-array name="playpulse_trailers_entries">
+        <item>@string/playpulse_trailers_wifi</item>
+        <item>@string/playpulse_trailers_never</item>
+    </string-array>
+    <string-array name="playpulse_trailers_values" translatable="false">
+        <item>wifi</item>
+        <item>never</item>
+    </string-array>
+    <string-array name="playpulse_cover_home_entries">
+        <item>@string/playpulse_cover_home_remote</item>
+        <item>@string/playpulse_cover_home_classic</item>
+    </string-array>
+    <string-array name="playpulse_cover_home_values" translatable="false">
+        <item>remote</item>
+        <item>classic</item>
+    </string-array>
+
+</resources>

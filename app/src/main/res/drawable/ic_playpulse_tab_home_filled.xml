@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PlayPulse's own Home tab icon (selected: solid): a soft-roofed house with a light at the door. Drawn by tools/icons/tab_icons.py; the bar tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M9.679,3.199 A3.6,3.6 0 0 1 14.321,3.199 L19.808,7.827 A4.2,4.2 0 0 1 21.3,11.037 L21.3,16.5 A5.2,5.2 0 0 1 16.1,21.7 L7.9,21.7 A5.2,5.2 0 0 1 2.7,16.5 L2.7,11.037 A4.2,4.2 0 0 1 4.192,7.827 Z M9.3,17.3 A1,1 0 0 1 9.3,15.3 L14.7,15.3 A1,1 0 0 1 14.7,17.3 Z" />
+</vector>
