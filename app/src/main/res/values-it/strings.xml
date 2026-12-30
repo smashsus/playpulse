@@ -92,7 +92,7 @@
     <string name="now_next">Ora: %1$s</string>
     <string name="next_prefix">Dopo: %1$s</string>
     <string name="minutes_left">Restano %1$d min</string>
-    <string name="nav_home">Eventi</string>
+    <string name="nav_home">Live</string>
     <string name="settings">Impostazioni</string>
     <string name="switch_playlist">Cambia playlist</string>
     <string name="open">Apri</string>

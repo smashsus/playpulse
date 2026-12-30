@@ -4,6 +4,7 @@ PlayPulse is an Android live-events and IPTV player built with Kotlin, Jetpack C
 
 ## Features
 
+- **Live TV**: built-in live channel categories (sports, India, news, movies, kids and more) with searchable channel lists and multiple stream sources per channel.
 - **Live Events**: a curated feed of live sports and entertainment events with categories, team artwork, event details and multiple stream sources per event.
 - **Feed picker**: choose from every available source for an event, including ClearKey DRM streams, and zap between feeds in the player.
 - **IPTV player**: M3U playlists, Xtream Codes logins, XMLTV guide, favourites, categories and search.

@@ -93,7 +93,7 @@
     <string name="now_next">Teraz: %1$s</string>
     <string name="next_prefix">Potem: %1$s</string>
     <string name="minutes_left">%1$d min do końca</string>
-    <string name="nav_home">Wydarzenia</string>
+    <string name="nav_home">Na żywo</string>
     <string name="settings">Ustawienia</string>
     <string name="switch_playlist">Zmień playlistę</string>
     <string name="open">Otwórz</string>

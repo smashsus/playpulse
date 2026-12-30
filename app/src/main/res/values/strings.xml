@@ -67,7 +67,7 @@
     <string name="minutes_left">%1$d min left</string>
 
     <!-- Shell / navigation -->
-    <string name="nav_home">Events</string>
+    <string name="nav_home">Live</string>
     <string name="settings">Settings</string>
     <string name="switch_playlist">Switch playlist</string>
     <string name="see_all">See all</string>

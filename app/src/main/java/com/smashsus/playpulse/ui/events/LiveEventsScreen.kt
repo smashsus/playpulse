@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Button
@@ -49,9 +50,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,8 +61,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +68,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil3.load
 import coil3.request.crossfade
+import com.smashsus.playpulse.data.liveevents.LiveCategory
+import com.smashsus.playpulse.data.liveevents.LiveChannel
 import com.smashsus.playpulse.data.liveevents.LiveEvent
 import com.smashsus.playpulse.data.liveevents.LiveFeed
 import com.smashsus.playpulse.ui.m3e.components.PlayPulseEmptyState
@@ -85,14 +86,19 @@ import java.util.Locale
 fun LiveEventsScreen(
     ui: LiveEventsUi,
     onRefresh: () -> Unit,
+    onSelectMode: (LiveMode) -> Unit,
+    onSelectCategory: (LiveCategory) -> Unit,
+    onQuery: (String) -> Unit,
     onOpenEvent: (LiveEvent) -> Unit,
-    onCloseEvent: () -> Unit,
+    onOpenChannel: (LiveChannel) -> Unit,
+    onCloseSheet: () -> Unit,
     onPlay: (List<LiveFeed>, Int) -> Unit,
     onAddPlaylist: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
-    val listState = rememberLazyListState()
+    val tvListState = rememberLazyListState()
+    val eventsListState = rememberLazyListState()
     val barPad = rememberShellBarPadding(gap = 16.dp)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val inset = 20.dp
@@ -100,140 +106,370 @@ fun LiveEventsScreen(
 
     LaunchedEffect(ui.scrollTop) {
         if (ui.scrollTop > 0) {
-            if (listState.firstVisibleItemIndex > 4) listState.scrollToItem(4)
-            listState.animateScrollToItem(0)
+            val ls = if (ui.mode == LiveMode.TV) tvListState else eventsListState
+            if (ls.firstVisibleItemIndex > 4) ls.scrollToItem(4)
+            ls.animateScrollToItem(0)
         }
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        if (ui.loading && ui.events.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(top = statusTop + 64.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                PlayPulseLoading()
-                Spacer(Modifier.height(18.dp))
-                Text("Loading live events…", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else if (ui.error != null && ui.events.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(top = statusTop + 48.dp), contentAlignment = Alignment.Center) {
-                PlayPulseEmptyState(
-                    icon = Icons.Rounded.ErrorOutline,
-                    title = "Events unavailable",
-                    body = ui.error,
-                    action = "Try again" to onRefresh,
-                )
-            }
-        } else if (ui.events.isEmpty() && !ui.loading) {
-            Box(Modifier.fillMaxSize().padding(top = statusTop + 48.dp), contentAlignment = Alignment.Center) {
-                PlayPulseEmptyState(
-                    icon = Icons.Rounded.LiveTv,
-                    title = "Nothing live right now",
-                    body = "Pull down or tap refresh to check for new events.",
-                    action = "Refresh" to onRefresh,
-                )
-            }
-        } else {
-            val shown = remember(ui.events, ui.selectedCategory) {
-                if (ui.selectedCategory == "All") ui.events
-                else ui.events.filter { it.category.equals(ui.selectedCategory, ignoreCase = true) }
-            }
-            val cats = remember(ui.categories) { listOf("All") + ui.categories }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().then(scrollMod),
-                contentPadding = PaddingValues(
-                    start = inset,
-                    end = inset,
-                    top = statusTop + 72.dp,
-                    bottom = barPad.calculateBottomPadding() + 20.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item(key = "header") {
-                    LazyEventsHeader(
-                        eventCount = ui.events.size,
-                        refreshing = ui.refreshing,
-                        onRefresh = onRefresh,
-                        onAddPlaylist = onAddPlaylist,
-                    )
-                }
-                item(key = "cats") {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        items(cats, key = { it }) { cat ->
-                            PlayPulseFilterChip(
-                                selected = ui.selectedCategory.equals(cat, ignoreCase = true),
-                                onClick = { ui.selectedCategory = cat },
-                                label = cat,
-                            )
-                        }
-                    }
-                }
-                item(key = "section") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = if (ui.selectedCategory == "All") "Upcoming & live" else ui.selectedCategory,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = "${shown.size} events",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (shown.isEmpty()) {
-                    item(key = "empty-filter") {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-                            Text(
-                                "No events in this category.",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                } else {
-                    items(shown, key = { it.id + ":" + it.slug }) { event ->
-                        LiveEventCard(event = event, onClick = { onOpenEvent(event) })
-                    }
-                }
-                item(key = "footer") {
-                    Text(
-                        "More sports and events are added throughout the day. Tap an event to choose a source.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-                    )
-                }
-            }
+        when (ui.mode) {
+            LiveMode.TV -> LiveTvContent(
+                ui = ui,
+                statusTop = statusTop,
+                inset = inset,
+                barPad = barPad,
+                listState = tvListState,
+                scrollMod = scrollMod,
+                onRefresh = onRefresh,
+                onSelectMode = onSelectMode,
+                onSelectCategory = onSelectCategory,
+                onQuery = onQuery,
+                onOpenChannel = onOpenChannel,
+                onAddPlaylist = onAddPlaylist,
+            )
+            LiveMode.EVENTS -> EventsContent(
+                ui = ui,
+                statusTop = statusTop,
+                inset = inset,
+                barPad = barPad,
+                listState = eventsListState,
+                scrollMod = scrollMod,
+                onRefresh = onRefresh,
+                onSelectMode = onSelectMode,
+                onOpenEvent = onOpenEvent,
+                onAddPlaylist = onAddPlaylist,
+            )
         }
     }
 
-    val sheetEvent = ui.sheetEvent
-    if (sheetEvent != null) {
+    val sheetTitle = ui.sheetTitle
+    if (sheetTitle != null) {
         FeedSheet(
-            event = sheetEvent,
+            title = sheetTitle,
+            meta = ui.sheetMeta,
             ui = ui,
-            onDismiss = onCloseEvent,
-            onRetry = { onOpenEvent(sheetEvent) },
+            onDismiss = onCloseSheet,
+            onRetry = {
+                ui.sheetTitle = null
+                when (ui.mode) {
+                    LiveMode.TV -> ui.selectedCategory?.let { cat ->
+                        val ch = ui.channels.firstOrNull { it.title == sheetTitle }
+                        if (ch != null) onOpenChannel(ch) else ui.channels.firstOrNull { it.slug.isNotBlank() }?.let(onOpenChannel)
+                    }
+                    LiveMode.EVENTS -> ui.events.firstOrNull { it.title == sheetTitle }?.let(onOpenEvent)
+                }
+            },
             onPlay = onPlay,
         )
     }
 }
 
 @Composable
-private fun LazyEventsHeader(
-    eventCount: Int,
+private fun LiveTvContent(
+    ui: LiveEventsUi,
+    statusTop: androidx.compose.ui.unit.Dp,
+    inset: androidx.compose.ui.unit.Dp,
+    barPad: PaddingValues,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    scrollMod: Modifier,
+    onRefresh: () -> Unit,
+    onSelectMode: (LiveMode) -> Unit,
+    onSelectCategory: (LiveCategory) -> Unit,
+    onQuery: (String) -> Unit,
+    onOpenChannel: (LiveChannel) -> Unit,
+    onAddPlaylist: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    if (ui.tvLoading && ui.categories.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(top = statusTop + 64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            PlayPulseLoading()
+            Spacer(Modifier.height(18.dp))
+            Text("Loading live TV…", style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
+        }
+        return
+    }
+    if (ui.tvError != null && ui.categories.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(top = statusTop + 48.dp), contentAlignment = Alignment.Center) {
+            PlayPulseEmptyState(
+                icon = Icons.Rounded.ErrorOutline,
+                title = "Live TV unavailable",
+                body = ui.tvError,
+                action = "Try again" to onRefresh,
+            )
+        }
+        return
+    }
+    if (ui.categories.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(top = statusTop + 48.dp), contentAlignment = Alignment.Center) {
+            PlayPulseEmptyState(
+                icon = Icons.Rounded.LiveTv,
+                title = "No live channels",
+                body = "Tap refresh to load live TV categories.",
+                action = "Refresh" to onRefresh,
+            )
+        }
+        return
+    }
+    val channels = ui.channels
+    val query = ui.query.trim()
+    val shownChannels = remember(channels, query) {
+        if (query.isBlank()) channels
+        else channels.filter {
+            it.title.contains(query, ignoreCase = true) ||
+                it.category.contains(query, ignoreCase = true) ||
+                it.formats.any { f -> f.contains(query, ignoreCase = true) }
+        }
+    }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().then(scrollMod),
+        contentPadding = PaddingValues(
+            start = inset,
+            end = inset,
+            top = statusTop + 72.dp,
+            bottom = barPad.calculateBottomPadding() + 20.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "tv-header") {
+            LiveHeader(
+                subtitle = "Live TV channels, sports and entertainment — choose a category.",
+                refreshing = ui.tvRefreshing,
+                onRefresh = onRefresh,
+                onAddPlaylist = onAddPlaylist,
+            )
+        }
+        item(key = "tv-mode") {
+            ModeSwitch(mode = ui.mode, onSelectMode = onSelectMode)
+        }
+        item(key = "tv-cats") {
+            Column {
+                Text(
+                    "Categories",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    items(ui.categories, key = { it.id }) { cat ->
+                        PlayPulseFilterChip(
+                            selected = ui.selectedCategory?.id == cat.id,
+                            onClick = { onSelectCategory(cat) },
+                            label = cat.title,
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "tv-search") {
+            OutlinedTextField(
+                value = ui.query,
+                onValueChange = onQuery,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(20.dp),
+                placeholder = { Text("Search channels") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            )
+        }
+        item(key = "tv-section") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    ui.selectedCategory?.title ?: "Channels",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = cs.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    if (ui.channelsLoading) "Loading…" else "${shownChannels.size} channels",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+        }
+        when {
+            ui.channelsLoading -> item(key = "tv-loading") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 42.dp), contentAlignment = Alignment.Center) {
+                    PlayPulseLoading()
+                }
+            }
+            ui.channelsError != null -> item(key = "tv-error") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
+                    PlayPulseEmptyState(
+                        icon = Icons.Rounded.ErrorOutline,
+                        title = "Channels unavailable",
+                        body = ui.channelsError,
+                        action = "Try again" to { ui.selectedCategory?.let(onSelectCategory) },
+                    )
+                }
+            }
+            shownChannels.isEmpty() -> item(key = "tv-empty") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 42.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        if (query.isBlank()) "No channels in this category." else "No channels match \"$query\".",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = cs.onSurfaceVariant,
+                    )
+                }
+            }
+            else -> items(shownChannels, key = { it.id + ":" + it.slug }) { channel ->
+                LiveChannelCard(channel = channel, onClick = { onOpenChannel(channel) })
+            }
+        }
+        item(key = "tv-footer") {
+            Text(
+                "Tap a channel to pick a stream. Some channels need a player that supports ClearKey DASH.",
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EventsContent(
+    ui: LiveEventsUi,
+    statusTop: androidx.compose.ui.unit.Dp,
+    inset: androidx.compose.ui.unit.Dp,
+    barPad: PaddingValues,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    scrollMod: Modifier,
+    onRefresh: () -> Unit,
+    onSelectMode: (LiveMode) -> Unit,
+    onOpenEvent: (LiveEvent) -> Unit,
+    onAddPlaylist: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    if (ui.eventsLoading && ui.events.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(top = statusTop + 64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            PlayPulseLoading()
+            Spacer(Modifier.height(18.dp))
+            Text("Loading live events…", style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
+        }
+        return
+    }
+    if (ui.eventsError != null && ui.events.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(top = statusTop + 48.dp), contentAlignment = Alignment.Center) {
+            PlayPulseEmptyState(
+                icon = Icons.Rounded.ErrorOutline,
+                title = "Events unavailable",
+                body = ui.eventsError,
+                action = "Try again" to onRefresh,
+            )
+        }
+        return
+    }
+    if (ui.events.isEmpty() && !ui.eventsLoading) {
+        Box(Modifier.fillMaxSize().padding(top = statusTop + 48.dp), contentAlignment = Alignment.Center) {
+            PlayPulseEmptyState(
+                icon = Icons.Rounded.LiveTv,
+                title = "Nothing scheduled right now",
+                body = "Tap refresh to check for new events, or open Live TV for channels.",
+                action = "Refresh" to onRefresh,
+            )
+        }
+        return
+    }
+    val shown = remember(ui.events, ui.selectedEventCategory) {
+        if (ui.selectedEventCategory == "All") ui.events
+        else ui.events.filter { it.category.equals(ui.selectedEventCategory, ignoreCase = true) }
+    }
+    val cats = remember(ui.eventCategories) { listOf("All") + ui.eventCategories }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().then(scrollMod),
+        contentPadding = PaddingValues(
+            start = inset,
+            end = inset,
+            top = statusTop + 72.dp,
+            bottom = barPad.calculateBottomPadding() + 20.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "ev-header") {
+            LiveHeader(
+                subtitle = "Upcoming sports and entertainment events — tap one to choose a source.",
+                refreshing = ui.eventsRefreshing,
+                onRefresh = onRefresh,
+                onAddPlaylist = onAddPlaylist,
+            )
+        }
+        item(key = "ev-mode") {
+            ModeSwitch(mode = ui.mode, onSelectMode = onSelectMode)
+        }
+        item(key = "ev-cats") {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                items(cats, key = { it }) { cat ->
+                    PlayPulseFilterChip(
+                        selected = ui.selectedEventCategory.equals(cat, ignoreCase = true),
+                        onClick = { ui.selectedEventCategory = cat },
+                        label = cat,
+                    )
+                }
+            }
+        }
+        item(key = "ev-section") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (ui.selectedEventCategory == "All") "Upcoming & live" else ui.selectedEventCategory,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = cs.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${shown.size} events",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+        }
+        if (shown.isEmpty()) {
+            item(key = "ev-empty-filter") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        "No events in this category.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = cs.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            items(shown, key = { it.id + ":" + it.slug }) { event ->
+                LiveEventCard(event = event, onClick = { onOpenEvent(event) })
+            }
+        }
+        item(key = "ev-footer") {
+            Text(
+                "More sports and events are added throughout the day. Tap an event to choose a source.",
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiveHeader(
+    subtitle: String,
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onAddPlaylist: () -> Unit,
@@ -243,13 +479,13 @@ private fun LazyEventsHeader(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "LIVE EVENTS",
+                    "LIVE",
                     style = MaterialTheme.typography.labelLarge,
                     color = cs.primary,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "What's on now",
+                    "Watch what's on",
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                     color = cs.onSurface,
@@ -259,18 +495,18 @@ private fun LazyEventsHeader(
                 if (refreshing) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = cs.primary)
                 } else {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh live events", tint = cs.onSurface)
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = cs.onSurface)
                 }
             }
         }
         Text(
-            "Cricket, football, WWE, UFC and more — pick an event, then choose a source.",
+            subtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = cs.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp, end = 16.dp),
         )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
@@ -281,7 +517,7 @@ private fun LazyEventsHeader(
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Whatshot, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("$eventCount live & upcoming", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text("Live now & upcoming", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -289,6 +525,122 @@ private fun LazyEventsHeader(
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("Playlist")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeSwitch(mode: LiveMode, onSelectMode: (LiveMode) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LiveModeChip(
+            selected = mode == LiveMode.TV,
+            label = "Live TV",
+            icon = Icons.Rounded.LiveTv,
+            onClick = { onSelectMode(LiveMode.TV) },
+        )
+        LiveModeChip(
+            selected = mode == LiveMode.EVENTS,
+            label = "Events",
+            icon = Icons.Rounded.Schedule,
+            onClick = { onSelectMode(LiveMode.EVENTS) },
+        )
+    }
+}
+
+@Composable
+private fun LiveModeChip(
+    selected: Boolean,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    PlayPulseFilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        leadingIcon = icon,
+        pill = true,
+    )
+}
+
+@Composable
+private fun LiveChannelCard(channel: LiveChannel, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow, contentColor = cs.onSurface),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(66.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(cs.primaryContainer.copy(alpha = 0.85f), cs.surfaceContainerHighest)
+                        )
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (channel.image.isNotBlank()) {
+                    RemoteArt(url = channel.image, modifier = Modifier.fillMaxSize().padding(8.dp))
+                } else {
+                    Icon(
+                        Icons.Rounded.LiveTv,
+                        contentDescription = null,
+                        tint = cs.onPrimaryContainer,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = channel.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val sub = buildList {
+                    if (channel.category.isNotBlank()) add(channel.category)
+                    if (channel.formats.isNotEmpty()) add(channel.formats.take(2).joinToString(" / "))
+                }.joinToString(" · ")
+                if (sub.isNotBlank()) {
+                    Text(
+                        text = sub,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Text(
+                    text = if (channel.direct != null) "Stream ready" else "Multiple sources",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(shape = CircleShape, color = cs.primary, contentColor = cs.onPrimary) {
+                Icon(
+                    Icons.Rounded.PlayArrow,
+                    contentDescription = "Play ${channel.title}",
+                    modifier = Modifier.padding(8.dp).size(22.dp),
+                )
             }
         }
     }
@@ -413,7 +765,8 @@ private fun LiveEventCard(event: LiveEvent, onClick: () -> Unit) {
 
 @Composable
 private fun FeedSheet(
-    event: LiveEvent,
+    title: String,
+    meta: String,
     ui: LiveEventsUi,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
@@ -440,17 +793,12 @@ private fun FeedSheet(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                event.title,
+                title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = cs.onSurface,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            val meta = listOfNotNull(
-                event.eventName.takeIf { it.isNotBlank() && !it.equals(event.title, true) },
-                event.category.takeIf { it.isNotBlank() },
-                event.startTime.takeIf { it.isNotBlank() }?.let { formatEventTime(it) },
-            ).joinToString(" · ")
             if (meta.isNotBlank()) {
                 Text(
                     meta,
@@ -461,15 +809,15 @@ private fun FeedSheet(
             }
             Spacer(Modifier.height(16.dp))
             when {
-                ui.feedsLoading -> Box(Modifier.fillMaxWidth().padding(vertical = 36.dp), contentAlignment = Alignment.Center) {
+                ui.sheetLoading -> Box(Modifier.fillMaxWidth().padding(vertical = 36.dp), contentAlignment = Alignment.Center) {
                     PlayPulseLoading()
                 }
-                ui.feedsError != null -> Column(
+                ui.sheetError != null -> Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        ui.feedsError ?: "Could not load sources.",
+                        ui.sheetError ?: "Could not load sources.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = cs.onSurfaceVariant,
                     )
@@ -480,9 +828,9 @@ private fun FeedSheet(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    ui.feeds.forEachIndexed { index, feed ->
+                    ui.sheetFeeds.forEachIndexed { index, feed ->
                         Card(
-                            onClick = { onPlay(ui.feeds, index) },
+                            onClick = { onPlay(ui.sheetFeeds, index) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(20.dp),
                             colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface),

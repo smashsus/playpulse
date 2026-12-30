@@ -93,7 +93,7 @@
     <string name="now_next">Сейчас: %1$s</string>
     <string name="next_prefix">Далее: %1$s</string>
     <string name="minutes_left">%1$d мин до конца</string>
-    <string name="nav_home">События</string>
+    <string name="nav_home">В эфире</string>
     <string name="settings">Настройки</string>
     <string name="switch_playlist">Сменить плейлист</string>
     <string name="open">Открыть</string>

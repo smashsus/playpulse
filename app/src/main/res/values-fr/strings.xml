@@ -92,7 +92,7 @@
     <string name="now_next">En ce moment : %1$s</string>
     <string name="next_prefix">À suivre : %1$s</string>
     <string name="minutes_left">reste %1$d min</string>
-    <string name="nav_home">Événements</string>
+    <string name="nav_home">Direct</string>
     <string name="settings">Paramètres</string>
     <string name="switch_playlist">Changer de playlist</string>
     <string name="open">Ouvrir</string>

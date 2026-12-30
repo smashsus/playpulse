@@ -32,7 +32,7 @@ data class LiveEvent(
     val isHot: Boolean,
 )
 
-/** One playable source for an event. */
+/** One playable source for an event or channel. */
 data class LiveFeed(
     val title: String,
     val entry: M3uEntry,
@@ -43,10 +43,31 @@ data class LiveEventsPayload(
     val categories: List<String>,
 )
 
+/** A live TV category from cats.txt. [external] categories are remote M3U playlists. */
+data class LiveCategory(
+    val id: String,
+    val title: String,
+    val image: String,
+    val api: String,
+    val external: Boolean,
+)
+
+/** A live TV channel. [direct] is set for remote playlist entries that need no channel lookup. */
+data class LiveChannel(
+    val id: String,
+    val title: String,
+    val slug: String,
+    val image: String,
+    val category: String,
+    val formats: List<String>,
+    val direct: M3uEntry? = null,
+)
+
 /**
- * Client for the live-events API: downloads the encrypted startup config, S2-encrypted event
- * list and per-event channel lists, then turns them into [LiveEvent]s and player-ready
- * [M3uEntry]s (including ClearKey DRM metadata and pipe-style headers).
+ * Client for the live-events and live-TV API: downloads the encrypted startup config, S2-encrypted
+ * event list, TV categories, per-category channel lists and per-channel stream lists, then turns
+ * them into [LiveEvent]s, [LiveChannel]s and player-ready [M3uEntry]s (ClearKey DRM metadata and
+ * pipe-style headers included).
  */
 object LiveEventsClient {
 
@@ -76,14 +97,17 @@ object LiveEventsClient {
         val eventsBase: String,
         val apiBase: String,
         val channelsBase: String,
+        val categoriesBase: String,
         val eventsPath: String,
         val eventCatsPath: String,
+        val categoriesPath: String,
+        val sportsSlugPath: String,
     )
 
     @Volatile
     private var endpoints: Endpoints? = null
 
-    /** Events plus filter categories for the Events tab. */
+    /** Events plus filter categories for the Events view. */
     suspend fun loadEvents(forceConfig: Boolean = false): LiveEventsPayload = withContext(Dispatchers.IO) {
         val ep = config(forceConfig)
         val body = get(join(ep.eventsBase, ep.eventsPath))
@@ -104,11 +128,73 @@ object LiveEventsClient {
         LiveEventsPayload(events, categories)
     }
 
-    /** Stream sources for one event, newest config first. */
+    /** Live TV categories from cats.txt. */
+    suspend fun loadTvCategories(forceConfig: Boolean = false): List<LiveCategory> = withContext(Dispatchers.IO) {
+        val ep = config(forceConfig)
+        val body = get(join(ep.categoriesBase, ep.categoriesPath))
+        val arr = JSONArray(decodeS2OrPlain(body) ?: error("Could not decode TV categories"))
+        val out = ArrayList<LiveCategory>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val title = sanitizeBrand(o.optString("title").trim())
+            if (title.isBlank()) continue
+            val id = o.optString("id").trim().ifBlank { title.lowercase() }
+            val image = cleanUrl(o.optString("image"))
+            val rawLink = o.optString("catLink").trim()
+            val catLink = rawLink.takeIf {
+                it.startsWith("http://", true) || it.startsWith("https://", true)
+            }
+            val api: String
+            val external: Boolean
+            if (catLink != null) {
+                api = catLink
+                external = true
+            } else {
+                val junk = rawLink.isNotEmpty() && rawLink != "null" && rawLink != "N" && rawLink != "ok"
+                if (junk) continue
+                val slider = title.lowercase().replace(' ', '-')
+                api = if (slider == "sports" && ep.sportsSlugPath.isNotBlank()) {
+                    ep.sportsSlugPath
+                } else {
+                    "categories/$slider.txt"
+                }
+                external = false
+            }
+            out += LiveCategory(id, title, image, api, external)
+        }
+        out
+    }
+
+    /** Channels inside one live TV category. */
+    suspend fun loadChannels(category: LiveCategory): List<LiveChannel> = withContext(Dispatchers.IO) {
+        val ep = config(false)
+        val raw = get(if (category.external) category.api else join(ep.categoriesBase, category.api))
+        val decoded = decodeS2OrPlain(raw)
+        if (decoded != null && decoded.trimStart().startsWith("[")) {
+            return@withContext parseChannels(JSONArray(decoded), category.title, category.id)
+        }
+        val playlist = decoded ?: raw
+        val entries = LinkParser.parse(playlist)
+        if (entries.isEmpty()) error("No channels in ${category.title}")
+        entries.mapIndexed { i, e ->
+            val title = sanitizeBrand(e.name.trim()).ifBlank { "${category.title} ${i + 1}" }
+            LiveChannel(
+                id = "m3u-${category.id}-$i",
+                title = title,
+                slug = "",
+                image = cleanUrl(e.logo),
+                category = category.title,
+                formats = emptyList(),
+                direct = e.copy(name = title),
+            )
+        }
+    }
+
+    /** Stream sources for one event channel or live TV channel. */
     suspend fun loadFeeds(slug: String): List<LiveFeed> = withContext(Dispatchers.IO) {
         val ep = config(false)
         val body = get(join(ep.channelsBase, "channels/$slug.txt"))
-        val text = decodeS2OrPlain(body) ?: error("Could not decode event sources")
+        val text = decodeS2OrPlain(body) ?: error("Could not decode channel sources")
         val root = JSONObject(text)
         val arr = root.optJSONArray("streamUrls") ?: JSONArray()
         val out = ArrayList<LiveFeed>()
@@ -131,6 +217,35 @@ object LiveEventsClient {
         out
     }
 
+    private fun parseChannels(arr: JSONArray, categoryTitle: String, categoryId: String): List<LiveChannel> {
+        val out = ArrayList<LiveChannel>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("publish").trim() == "0") continue
+            val slug = o.optString("slug").trim()
+            if (slug.isBlank()) continue
+            val title = sanitizeBrand(o.optString("title").trim()).ifBlank { slug }
+            val image = cleanUrl(o.optString("image"))
+            val formats = ArrayList<String>()
+            val farr = o.optJSONArray("formats")
+            if (farr != null) {
+                for (j in 0 until farr.length()) {
+                    val t = farr.optJSONObject(j)?.optString("title").orEmpty().trim()
+                    if (t.isNotEmpty() && !t.equals("null", true)) formats += sanitizeBrand(t)
+                }
+            }
+            out += LiveChannel(
+                id = o.optString("id").trim().ifBlank { "$categoryId-$slug" },
+                title = title,
+                slug = slug,
+                image = image,
+                category = o.optString("cat").trim().ifBlank { categoryTitle },
+                formats = formats,
+            )
+        }
+        return out
+    }
+
     private fun parseEvents(arr: JSONArray): List<LiveEvent> {
         val out = ArrayList<LiveEvent>()
         for (i in 0 until arr.length()) {
@@ -146,7 +261,11 @@ object LiveEventsClient {
                 }
             )
             val category = info?.optString("eventCat").orEmpty().trim().ifBlank { o.optString("cat").trim() }
-            val logo = info?.optString("eventLogo").orEmpty().trim().let { if (it.isBlank() || it == "null") o.optString("image").trim().let { x -> if (x == "null") "" else x } else it }
+            val logo = info?.optString("eventLogo").orEmpty().trim().let {
+                if (it.isBlank() || it == "null") {
+                    o.optString("image").trim().let { x -> if (x == "null") "" else x }
+                } else it
+            }
             val start = info?.optString("startTime").orEmpty().trim()
             val end = info?.optString("endTime").orEmpty().trim()
             if (title.isBlank() || o.optString("slug").isBlank()) continue
@@ -202,9 +321,12 @@ object LiveEventsClient {
             val eventsBase = firstUrl(json.optString("events_base_url"), json.optString("api_url"), json.optString("api"), DEFAULT_BASE)
             val apiBase = firstUrl(json.optString("api_url"), json.optString("events_base_url"), eventsBase)
             val channelsBase = firstUrl(json.optString("channels_base_url"), apiBase, eventsBase)
+            val categoriesBase = firstUrl(json.optString("categories_base_url"), eventsBase, apiBase)
             val evPath = json.optString("events_path").trim().ifBlank { "categories/live-events.txt" }
             val catPath = json.optString("event_cats_path").trim().ifBlank { "eventCats.txt" }
-            val ep = Endpoints(eventsBase, apiBase, channelsBase, evPath, catPath)
+            val tvCatPath = json.optString("categories_path").trim().ifBlank { "cats.txt" }
+            val sportsPath = json.optString("sports_slug_path").trim()
+            val ep = Endpoints(eventsBase, apiBase, channelsBase, categoriesBase, evPath, catPath, tvCatPath, sportsPath)
             endpoints = ep
             return ep
         }
