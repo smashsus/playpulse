@@ -96,6 +96,7 @@ fun LiveEventsScreen(
     val barPad = rememberShellBarPadding(gap = 16.dp)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val inset = 20.dp
+    val scrollMod = if (activity != null) Modifier.shellBarScroll(activity) else Modifier
 
     LaunchedEffect(ui.scrollTop) {
         if (ui.scrollTop > 0) {
@@ -141,7 +142,7 @@ fun LiveEventsScreen(
             val cats = remember(ui.categories) { listOf("All") + ui.categories }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().then(if (activity != null) Modifier.shellBarScroll(activity) else Modifier),
+                modifier = Modifier.fillMaxSize().then(scrollMod),
                 contentPadding = PaddingValues(
                     start = inset,
                     end = inset,

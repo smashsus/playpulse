@@ -241,7 +241,7 @@ object LiveEventsClient {
     private fun decodeCfj1(body: String): String {
         val t = body.trim().removePrefix("\uFEFF").trim()
         if (t.startsWith("{")) return t
-        val payload = if (t.regionMatches(true, 0, "cfj1:", 0, 5)) t.substring(5) else t
+        val payload = if (t.regionMatches(0, "cfj1:", 0, 5, ignoreCase = true)) t.substring(5) else t
         val compact = payload.replace(Regex("\\s+"), "")
         val raw = Base64.decode(compact, Base64.DEFAULT)
         val key = ByteArray(32)
