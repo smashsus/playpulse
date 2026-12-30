@@ -45,7 +45,7 @@ data class LiveEventsPayload(
 
 /**
  * Client for the live-events API: downloads the encrypted startup config, S2-encrypted event
- * list and per-event channel lists, then turns them into [LiveEvent]s and Lumora-compatible
+ * list and per-event channel lists, then turns them into [LiveEvent]s and player-ready
  * [M3uEntry]s (including ClearKey DRM metadata and pipe-style headers).
  */
 object LiveEventsClient {
